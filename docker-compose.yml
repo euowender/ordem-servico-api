@@ -1,0 +1,33 @@
+# Sobe a API (perfil prod) + PostgreSQL. Uso: docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ordemservico
+      POSTGRES_USER: ordemservico
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ordemservico}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ordemservico"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/ordemservico
+      DB_USERNAME: ordemservico
+      DB_PASSWORD: ${DB_PASSWORD:-ordemservico}
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-em-producao-com-32-caracteres}
+      SEED_ENABLED: ${SEED_ENABLED:-true}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
